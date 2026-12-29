@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WPM Test — Gaming Edition</title>
+<style>
+:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--muted:#8793a8;--text:#edf3ff;--accent:#70f0c0;--red:#ff667d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17243a 0,#090d16 58%);font:16px system-ui,Arial;color:var(--text);min-height:100vh;padding:24px}
+main{max-width:900px;margin:5vh auto}.tag{color:var(--accent);letter-spacing:.18em;font-size:12px;font-weight:800}.title{font-size:clamp(30px,7vw,54px);font-weight:900;margin:8px 0}.sub{color:var(--muted);margin-bottom:26px}
+.panel{background:#111827dd;border:1px solid #263449;border-radius:22px;padding:22px;box-shadow:0 20px 70px #0006}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.controls{justify-content:space-between;margin-bottom:18px}
+button,select{background:#1b273a;color:var(--text);border:1px solid #34445d;border-radius:12px;padding:11px 15px;font:inherit}
+button{cursor:pointer}button.active{background:#173c38;border-color:var(--accent);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.stat{background:#0b1220;border:1px solid #263449;border-radius:15px;padding:13px}.num{font-size:27px;font-weight:850}.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+#text{font-size:20px;line-height:1.85;letter-spacing:.02em;height:116px;min-height:116px;padding:12px 14px;background:#0b1220;border:1px solid #263449;border-radius:14px;color:#66758d;overflow-y:auto;overflow-wrap:anywhere;user-select:none;scroll-behavior:smooth}
+#text span.correct{color:var(--accent)}#text span.wrong{color:var(--red);background:#ff667d22;border-radius:3px}#text span.current{border-bottom:2px solid white}
+textarea{width:100%;height:100px;margin-top:18px;resize:vertical;background:#0b1220;border:1px solid #34445d;border-radius:14px;padding:14px;color:var(--text);font:18px system-ui;outline:none}
+textarea:focus{border-color:var(--accent)}.bottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:13px}
+@media(max-width:600px){body{padding:14px}.panel{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}#text{font-size:18px;height:108px;min-height:108px}}
+</style>
+</head>
+<body><main>
+<div class="tag">REACTION • SPEED • ACCURACY</div>
+<div class="title">WPM TEST<span style="color:var(--accent)">.</span></div>
+<div class="sub">Проверь скорость печати. Набирай текст как можно точнее.</div>
+<section class="panel">
+ <div class="row controls">
+  <div class="row"><button class="active" id="tabTest">Обычный тест</button><button id="tabCustom">Свои слова</button></div>
+  <div class="row" id="testControls"><div class="row"><button class="active" data-time="15">15 сек</button><button data-time="30">30 сек</button><button data-time="60">60 сек</button><button data-time="120">120 сек</button></div>
+  <select id="mode"><option value="normal">Обычные слова</option><option value="slang">С матами</option><option value="mats">Только маты</option></select></div>
+  <div class="row" id="customTimeControls" style="display:none"><button class="active" data-custom-time="15">15 сек</button><button data-custom-time="30">30 сек</button><button data-custom-time="60">60 сек</button><button data-custom-time="90">90 сек</button><button data-custom-time="120">120 сек</button></div>
+ </div>
+ <div class="row" style="gap:12px;margin:0 0 16px;align-items:center">
+  <label for="durationSlider" style="color:var(--muted);font-size:13px">Свое время</label>
+  <input id="durationSlider" type="range" min="5" max="120" step="1" value="15" style="flex:1;accent-color:var(--accent)">
+  <b id="durationValue" style="min-width:58px;text-align:right">15 сек</b>
+ </div>
+ <div class="stats">
+  <div class="stat"><div class="num" id="wpm">0</div><div class="label">WPM</div></div>
+  <div class="stat"><div class="num" id="acc">100%</div><div class="label">Точность</div></div>
+  <div class="stat"><div class="num" id="errors">0</div><div class="label">Ошибки</div></div>
+  <div class="stat"><div class="num" id="timer">15</div><div class="label">Время</div></div>
+ </div>
+ <div id="text"></div>
+ <div id="customInfo" style="display:none;color:var(--muted);margin:8px 0">Пиши любые слова. Одно и то же слово нельзя вводить два раза подряд.</div>
+ <textarea id="entry" placeholder="Нажми сюда и начинай печатать..." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+ <div class="bottom"><span id="status">Нажми на поле ввода, чтобы начать</span><span>Рекорд: <b id="best">0</b> WPM</span></div>
+ <div class="row" style="margin-top:16px"><button id="restart" class="active">↻ Заново</button></div>
+</section>
+</main>
+<script>
+const mats="блять бля хуй хуйня хуево охуеть охуенно нахуй похуй пизда пиздец пиздато спиздить ебать ебаный заебало заебись отъебись наебать уебок долбоеб выебываться блядина мудак мудила сука ахуеть".split(" ");
+const normal="солнце город машина клавиатура скорость компьютер музыка дорога человек работа время окно дерево телефон задача история планета энергия дружба команда победа утро вечер ветер облако река книга школа".split(" ");
+const slang="блять хуйня пиздец пиздец блядина сука ахуеть заебало уебанский прикол заебывает".split(" ");
+let duration=15,started=false,ended=false,startAt=0,tick=null,chars="",typed="",errors=0,custom=false,lastAcceptedWord="";
+const $=id=>document.getElementById(id);
+function words(){const m=$("mode").value;let pool=m==="mats"?mats:m==="slang"?normal.concat(slang):normal;let a=[];for(let i=0;i<260;i++)a.push(pool[Math.floor(Math.random()*pool.length)]);return a.join(" ");}
+function render(){
+ $("text").innerHTML=[...chars].map((c,i)=>`<span class="${i<typed.length?(typed[i]===c?'correct':'wrong'):i===typed.length?'current':''}">${c===' '?'&nbsp;':c.replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))}</span>`).join("");
+ const current=$("text").querySelector(".current");
+ if(current){const box=$("text").getBoundingClientRect(),r=current.getBoundingClientRect();if(r.bottom>box.bottom-8||r.top<box.top+8)$("text").scrollTop+=r.top-box.top-42;}
+}
+function setMode(isCustom){
+ custom=isCustom;
+ $("tabTest").classList.toggle("active",!custom);$("tabCustom").classList.toggle("active",custom);
+ $("testControls").style.display=custom?"none":"flex";
+ $("customTimeControls").style.display=custom?"flex":"none";
+ $("text").style.display=custom?"none":"block";$("customInfo").style.display=custom?"block":"none";
+ $("entry").placeholder=custom?"Вводи свои слова через пробел...":"Нажми сюда и начинай печатать...";
+ reset();
+}
+function reset(){clearInterval(tick);started=false;ended=false;typed="";errors=0;lastAcceptedWord="";chars=custom?"":words();$("entry").value="";$("entry").disabled=false;$("wpm").textContent="0";$("acc").textContent="100%";$("errors").textContent="0";$("timer").textContent=duration;$("status").textContent=custom?"Начни вводить свои слова":"Нажми на поле ввода, чтобы начать";render();}
+function startClock(){if(!started){started=true;startAt=Date.now();$("status").textContent=custom?"Печатай…":"Печатай…";tick=setInterval(update,100)}}
+function update(){
+ if(!started)return;
+ let elapsed=Math.max((Date.now()-startAt)/1000,0.1);
+ let left=Math.max(0,duration-elapsed);
+ $("timer").textContent=Math.ceil(left);
+ if(custom){
+  let count=typed.trim()?typed.trim().split(/\s+/).length:0;
+  $("wpm").textContent=Math.round(count/(elapsed/60));$("acc").textContent="—";$("errors").textContent="0";
+  if(left<=0)finish();
+  return;
+ }
+ let correct=Math.max(0,typed.length-errors);$("wpm").textContent=Math.round((correct/5)/(elapsed/60));
+ $("acc").textContent=(typed.length?Math.round(correct/typed.length*100):100)+"%";$("errors").textContent=errors;
+ if(left<=0){let score=+$("wpm").textContent,best=+(localStorage.getItem("wpm-best")||0);if(score>best){localStorage.setItem("wpm-best",score);best=score}$("best").textContent=best;finish();}
+}
+function finish(){clearInterval(tick);ended=true;$("entry").disabled=true;$("status").textContent="Тест завершён — нажми «Заново»";}
+$("entry").addEventListener("input",()=>{
+ if(ended)return;
+ if(custom){
+  let value=$("entry").value.replace(/\s+/g," ");
+  let parts=value.split(" ");
+  // Не принимаем слово, если оно совпадает с предыдущим завершённым словом.
+  if(value.endsWith(" ") && parts.length>1){
+   let current=parts[parts.length-2].trim().toLocaleLowerCase("ru");
+   let prev=parts.length>2?parts[parts.length-3].trim().toLocaleLowerCase("ru"):"";
+   if(current && current===prev){$("entry").value=$("entry").value.slice(0,-1);$("status").textContent="Нельзя повторять одно слово два раза подряд";return;}
+   if(current)lastAcceptedWord=current;
+  }
+  typed=$("entry").value.trim();
+  if(typed)startClock();
+  update();
+  return;
+ }
+ if(!started)startClock();
+ typed=$("entry").value.slice(0,chars.length);errors=[...typed].filter((c,i)=>c!==chars[i]).length;render();update();if(typed.length>=chars.length-120){chars+=" "+words();render();}
+});
+document.querySelectorAll("[data-time]").forEach(b=>b.onclick=()=>{duration=+b.dataset.time;$("durationSlider").value=duration;$("durationValue").textContent=duration+" сек";document.querySelectorAll("[data-time]").forEach(x=>x.classList.toggle("active",x===b));reset();});
+document.querySelectorAll("[data-custom-time]").forEach(b=>b.onclick=()=>{duration=+b.dataset.customTime;$("durationSlider").value=duration;$("durationValue").textContent=duration+" сек";document.querySelectorAll("[data-custom-time]").forEach(x=>x.classList.toggle("active",x===b));reset();});
+$("durationSlider").oninput=()=>{duration=+$("durationSlider").value;$("durationValue").textContent=duration+" сек";document.querySelectorAll("[data-time]").forEach(x=>x.classList.toggle("active",+x.dataset.time===duration));document.querySelectorAll("[data-custom-time]").forEach(x=>x.classList.toggle("active",+x.dataset.customTime===duration));reset();};
+$("mode").onchange=()=>reset();$("restart").onclick=()=>reset();
+$("tabTest").onclick=()=>setMode(false);$("tabCustom").onclick=()=>setMode(true);
+$("best").textContent=localStorage.getItem("wpm-best")||0;reset();
+</script></body></html>
